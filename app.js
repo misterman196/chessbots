@@ -54,7 +54,8 @@
   const ENGINE_MAX_ELO = 3200;
   const MATERIAL_VALUE = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
 
-  // Pure material negamax: terminal positions score 0 (checkmate/stalemate ignored).
+  // Pure material negamax. Terminal nodes still score by material only, so
+  // mate is worth no more than whatever was on the board when it landed.
   function materialEval(state) {
     let score = 0;
     for (let r = 0; r < 8; r++) {
@@ -68,9 +69,9 @@
   }
 
   function materialNegamax(state, depth, alpha, beta) {
-    if (depth === 0) return materialEval(state) * (state.turn === 'w' ? 1 : -1);
-    const moves = E.legalMoves(state);
-    if (!moves.length) return 0;
+    const persp = (state.turn === 'w' ? 1 : -1) * materialEval(state);
+    const moves = depth === 0 ? null : E.legalMoves(state);
+    if (depth === 0 || !moves.length) return persp;
     moves.sort(function (a, b) {
       const ta = state.board[a.to[0]][a.to[1]], tb = state.board[b.to[0]][b.to[1]];
       return (tb ? MATERIAL_VALUE[tb.type] : 0) - (ta ? MATERIAL_VALUE[ta.type] : 0);
@@ -205,7 +206,7 @@
         const sign = ctx.color === 'w' ? 1 : -1;
         let best = legal[0], bestScore = -Infinity;
         for (const m of legal) {
-          const score = -materialNegamax(E.makeMove(state, m), 1, -Infinity, Infinity);
+          const score = -materialNegamax(E.makeMove(state, m), 2, -Infinity, Infinity);
           if (score > bestScore + 1e-6) {
             bestScore = score;
             best = m;
