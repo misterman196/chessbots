@@ -733,6 +733,14 @@
     if (!dragState.dragging) {
       if (dx * dx + dy * dy < 16) return;
       dragState.dragging = true;
+      selected = [dragState.r, dragState.c];
+      render();
+      const freshCell = boardCell(dragState.r, dragState.c);
+      if (freshCell) {
+        dragState.cell = freshCell;
+        dragState.imgEl = freshCell.querySelector('.piece');
+        dragState.rect = freshCell.getBoundingClientRect();
+      }
       const size = dragState.rect.width * 0.9;
       const ghost = document.createElement('img');
       ghost.className = 'piece drag-ghost';
@@ -776,13 +784,17 @@
     const tr = parseInt(targetCell.dataset.r, 10);
     const tc = parseInt(targetCell.dataset.c, 10);
     if (isNaN(tr) || isNaN(tc)) return;
-    if (tr === st.r && tc === st.c) return;
+    if (tr === st.r && tc === st.c) { render(); return; }
 
     const matching = view.moves.filter(move =>
       move.from[0] === st.r && move.from[1] === st.c &&
       move.to[0] === tr && move.to[1] === tc
     );
-    if (!matching.length) return;
+    if (!matching.length) {
+      selected = null;
+      render();
+      return;
+    }
     selected = [st.r, st.c];
     if (matching[0].promotion) {
       render();
