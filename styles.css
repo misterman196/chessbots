@@ -42,17 +42,17 @@ body::before {
   inset: -50%;
   z-index: -1;
   pointer-events: none;
-  opacity: 0.6;
+  opacity: 0.8;
   background-image: url("images/bg.png");
   background-repeat: repeat;
-  background-size: 340px 340px;
+  background-size: 180px 180px;
   transform: rotate(45deg);
   animation: bg-diagonal 40s linear infinite;
 }
 
 @keyframes bg-diagonal {
   from { background-position: 0 0; }
-  to { background-position: 0 -340px; }
+  to { background-position: 0 -180px; }
 }
 
 body {
@@ -93,7 +93,7 @@ select {
 
 .home {
   min-height: 100vh;
-  background: var(--bg);
+  background: transparent;
 }
 
 .topbar {
