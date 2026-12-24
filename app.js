@@ -64,7 +64,7 @@
       glyph: '♞',
       icon: 'images/tiltbot.png',
       tileClass: 'tile-tiltbot',
-      desc: 'every time you make the best move, capture a piece or check the king tiltbot will lose 200 elo',
+      desc: 'every time you capture a piece or check the king tiltbot will lose 300 elo',
       tilt: true,
       move: function (state, ctx) {
         return { move: chooseEngineMove(state, (ctx.bot && ctx.bot.elo) || 3200), cheat: false };
@@ -144,13 +144,6 @@
 
   // Map Elo to search strength: low Elo searches shallow and blunders often;
   // high Elo searches deeper and stops giving pieces away.
-  var tiltBest = null;
-  var tiltBestToken = -1;
-
-  function moveKey(m) {
-    return m.from[0] + ',' + m.from[1] + '-' + m.to[0] + ',' + m.to[1] + (m.promotion || '');
-  }
-
   function isTiltbot() {
     return !!(currentBot && currentBot.id === 'tiltbot');
   }
@@ -164,22 +157,6 @@
     if (modalBot === currentBot && !modalEl.classList.contains('hidden')) {
       modalNameEl.textContent = currentBot.name + ' (' + currentBot.rating + ')';
     }
-  }
-
-  function scheduleTiltBest() {
-    tiltBest = null;
-    if (!isTiltbot() || mode !== 'ai' || view.over || state.turn !== playerColor) return;
-    if (!window.ChessStockfish) return;
-    var snap = state;
-    var legal = E.legalMoves(snap);
-    if (!legal.length) return;
-    var token = epoch;
-    var plies = history.length;
-    tiltBestToken = token;
-    window.ChessStockfish.requestBest(snap, legal, 180).then(function (mv) {
-      if (token !== epoch || !mv) return;
-      tiltBest = { key: moveKey(mv), plies: plies };
-    }).catch(function () {});
   }
 
   function chooseEngineMove(state, elo) {
@@ -281,7 +258,6 @@
     history = [];
     selected = null;
     botMemory = {};
-    tiltBest = null;
     if (isTiltbot()) {
       currentBot.elo = ENGINE_MAX_ELO;
       currentBot.rating = String(ENGINE_MAX_ELO);
@@ -289,7 +265,6 @@
     }
     hidePromotion();
     render();
-    scheduleTiltBest();
   }
 
   function commit(move) {
@@ -298,14 +273,13 @@
     if (tiltPlayerMove) {
       var captured = state.board[move.to[0]][move.to[1]];
       if (!captured && move.ep) captured = state.board[move.from[0]][move.to[1]];
-      if (captured) tiltDelta += 100;
-      if (tiltBest && tiltBest.plies === history.length && tiltBest.key === moveKey(move)) tiltDelta += 200;
+      if (captured) tiltDelta += 300;
     }
     const san = E.toSan(state, move, view.moves);
     history.push({ state, move, san });
     state = E.makeMove(state, move);
     if (tiltPlayerMove) {
-      if (E.inCheck(state, aiColor)) tiltDelta += 200;
+      if (E.inCheck(state, aiColor)) tiltDelta += 300;
       if (tiltDelta > 0) setTiltElo(currentBot.elo - tiltDelta);
     }
     selected = null;
@@ -339,7 +313,6 @@
         state = E.makeMove(state, move);
         selected = null;
         render();
-        scheduleTiltBest();
       };
 
       const localEnginePick = function () {
@@ -379,7 +352,6 @@
     selected = null;
     hidePromotion();
     render();
-    scheduleTiltBest();
   }
 
   function updateHint() {
