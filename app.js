@@ -442,7 +442,7 @@
     }
     hintEl.textContent = "You're " + (playerColor === 'w' ? 'White' : 'Black');
     if (currentBot && currentBot.elo) {
-      eloBadge.textContent = 'Elo ' + currentBot.elo;
+      eloBadge.textContent = 'Elo: ' + currentBot.elo;
       eloBadge.classList.remove('hidden');
     } else {
       eloBadge.classList.add('hidden');
