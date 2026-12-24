@@ -77,7 +77,7 @@
       glyph: '♟',
       icon: 'images/littletimmy.png',
       tileClass: 'tile-timmy',
-      desc: 'hell try to cheat to win',
+      desc: "he'll try to cheat to win",
       move: function (state, ctx) {
         return window.TimmyBot.chooseMove(state, ctx);
       },
