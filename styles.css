@@ -1094,7 +1094,7 @@ select {
 
 .elo-badge {
   margin: 0;
-  text-align: right;
+  text-align: center;
   font-size: 22px;
   font-weight: 800;
   letter-spacing: -0.01em;
