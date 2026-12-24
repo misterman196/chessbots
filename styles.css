@@ -854,6 +854,10 @@ select {
   padding-bottom: 14px;
 }
 
+.panel-top.over {
+  justify-content: flex-end;
+}
+
 .status-row {
   display: flex;
   align-items: center;

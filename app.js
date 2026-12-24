@@ -12,6 +12,7 @@
 
   const boardEl = document.getElementById('board');
   const statusEl = document.getElementById('status');
+  const statusRow = statusEl.closest('.status-row');
   const turnDot = document.getElementById('turnDot');
   const movesEl = document.getElementById('moves');
   const hintEl = document.getElementById('modeHint');
@@ -620,6 +621,8 @@
 
     statusEl.textContent = text;
     statusEl.classList.toggle('over', view.over);
+    if (statusRow) statusRow.classList.toggle('hidden', view.over);
+    if (statusRow && statusRow.parentElement) statusRow.parentElement.classList.toggle('over', view.over);
     turnDot.className = 'turn-dot ' + dot;
     undoBtn.disabled = history.length === 0;
   }
