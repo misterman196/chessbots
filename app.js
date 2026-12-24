@@ -265,6 +265,7 @@
     }
     hidePromotion();
     render();
+    queueAi();
   }
 
   function commit(move) {
@@ -352,6 +353,7 @@
     selected = null;
     hidePromotion();
     render();
+    queueAi();
   }
 
   function updateHint() {
