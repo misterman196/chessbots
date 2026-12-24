@@ -100,6 +100,37 @@
       },
     },
     {
+      id: 'copybot',
+      name: 'Copybot',
+      rating: 'Copycat',
+      hasElo: false,
+      glyph: '',
+      icon: 'images/copybot.png',
+      tileClass: 'tile-copybot',
+      desc: 'copies the piece you just moved; falls back to its best move if it cannot',
+      move: function (state, ctx) {
+        const legal = E.legalMoves(state);
+        if (!legal.length) return { move: null, cheat: false };
+        let options = legal;
+        if (lastPlayerPieceType) {
+          options = legal.filter(function (m) {
+            const p = state.board[m.from[0]][m.from[1]];
+            return p && p.type === lastPlayerPieceType;
+          });
+        }
+        if (!options.length) {
+          return { move: E.chooseAiMove(state, AI_DEPTH), cheat: false };
+        }
+        const sign = ctx.color === 'w' ? 1 : -1;
+        let best = options[0], bestScore = -Infinity;
+        for (const m of options) {
+          const score = E.evaluate(E.makeMove(state, m)) * sign;
+          if (score > bestScore) { bestScore = score; best = m; }
+        }
+        return { move: best, cheat: false };
+      },
+    },
+    {
       id: 'timmy',      name: 'Little Timmy',
       rating: '300',
       glyph: '♟',
@@ -136,6 +167,7 @@
   let playerColor = 'w';
   let aiColor = 'b';
   let pendingSlide = null;
+  let lastPlayerPieceType = null;
   let gameStart = Date.now();
   let playerCaptures = 0;
   let resultShownFor = null;
@@ -161,7 +193,7 @@
       tile.setAttribute('aria-label', bot.name + ' (' + bot.rating + ')');
       tile.innerHTML =
         '<span class="bot-tile-art ' + bot.tileClass + '">' +
-          '<img class="bot-tile-img" src="' + bot.icon + '" alt="" draggable="false" />' +
+          '<img class="bot-tile-img" src="' + bot.icon + '" alt="" draggable="false" onerror="this.onerror=null;this.src=\'images/engine.png\'" />' +
           '<span class="bot-tile-caption">' +
             '<span class="bot-tile-name">' + bot.name + ' (' + bot.rating + ')</span>' +
           '</span>' +
@@ -300,6 +332,7 @@
     epoch++;
     thinking = false;
     pendingSlide = null;
+    lastPlayerPieceType = null;
     resultShownFor = null;
     gameStart = Date.now();
     playerCaptures = 0;
@@ -333,6 +366,8 @@
     }
     const san = E.toSan(state, move, view.moves);
     const moverColor = state.turn;
+    const movedPiece = state.board[move.from[0]][move.from[1]];
+    if (movedPiece) lastPlayerPieceType = movedPiece.type;
     const taken = state.board[move.to[0]][move.to[1]] || (move.ep ? state.board[move.from[0]][move.to[1]] : null);
     if (taken && (mode !== 'ai' || moverColor === playerColor)) playerCaptures++;
     pendingSlide = { from: move.from, to: move.to, color: moverColor, type: state.board[move.from[0]][move.from[1]].type, castle: move.castle || null };
