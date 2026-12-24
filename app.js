@@ -402,6 +402,8 @@
         const cell = document.createElement('button');
         cell.type = 'button';
         cell.className = 'cell ' + ((r + c) % 2 === 0 ? 'light' : 'dark');
+        cell.dataset.r = String(r);
+        cell.dataset.c = String(c);
 
         if (last && ((last.from[0] === r && last.from[1] === c) || (last.to[0] === r && last.to[1] === c))) {
           cell.classList.add('last');
@@ -436,7 +438,11 @@
         }
 
         cell.setAttribute('aria-label', describeSquare(r, c, piece, target));
-        cell.addEventListener('click', function () { onSquareClick(r, c); });
+        cell.addEventListener('click', function () {
+          if (suppressClick) return;
+          onSquareClick(r, c);
+        });
+        cell.addEventListener('pointerdown', function (ev) { startDrag(ev, r, c); });
         boardEl.appendChild(cell);
       }
     }
@@ -501,6 +507,97 @@
 
   /* ---------- interaction ---------- */
 
+  let suppressClick = false;
+  let dragState = null;
+
+  function startDrag(ev, r, c) {
+    if (ev.button !== 0) return;
+    if (promoOptions || view.over) return;
+    if (mode === 'ai' && state.turn === aiColor) return;
+    const piece = state.board[r][c];
+    if (!piece || piece.color !== state.turn) return;
+
+    const cell = ev.currentTarget;
+    const rect = cell.getBoundingClientRect();
+    dragState = {
+      r: r, c: c, pointerId: ev.pointerId, startX: ev.clientX, startY: ev.clientY,
+      rect: rect, cell: cell, imgEl: cell.querySelector('.piece'), dragging: false, ghost: null,
+    };
+    window.addEventListener('pointermove', onDragMove);
+    window.addEventListener('pointerup', onDragUp);
+    window.addEventListener('pointercancel', onDragCancel);
+  }
+
+  function onDragMove(ev) {
+    if (!dragState || ev.pointerId !== dragState.pointerId) return;
+    const dx = ev.clientX - dragState.startX;
+    const dy = ev.clientY - dragState.startY;
+    if (!dragState.dragging) {
+      if (dx * dx + dy * dy < 16) return;
+      dragState.dragging = true;
+      const size = dragState.rect.width * 0.9;
+      const ghost = document.createElement('img');
+      ghost.className = 'piece drag-ghost';
+      ghost.src = dragState.imgEl ? dragState.imgEl.src : '';
+      ghost.alt = '';
+      ghost.draggable = false;
+      ghost.style.width = size + 'px';
+      ghost.style.height = size + 'px';
+      document.body.appendChild(ghost);
+      dragState.ghost = ghost;
+      if (dragState.imgEl) dragState.imgEl.style.visibility = 'hidden';
+      dragState.cell.classList.add('dragging-from');
+    }
+    dragState.ghost.style.left = ev.clientX + 'px';
+    dragState.ghost.style.top = ev.clientY + 'px';
+  }
+
+  function endDragCleanup() {
+    window.removeEventListener('pointermove', onDragMove);
+    window.removeEventListener('pointerup', onDragUp);
+    window.removeEventListener('pointercancel', onDragCancel);
+    if (!dragState) return null;
+    const st = dragState;
+    dragState = null;
+    if (st.ghost) st.ghost.remove();
+    if (st.imgEl) st.imgEl.style.visibility = '';
+    st.cell.classList.remove('dragging-from');
+    return st;
+  }
+
+  function onDragUp(ev) {
+    if (!dragState || ev.pointerId !== dragState.pointerId) return;
+    const st = endDragCleanup();
+    if (!st || !st.dragging) return;
+    suppressClick = true;
+    setTimeout(function () { suppressClick = false; }, 0);
+
+    const el = document.elementFromPoint(ev.clientX, ev.clientY);
+    const targetCell = el && el.closest ? el.closest('.cell') : null;
+    if (!targetCell) return;
+    const tr = parseInt(targetCell.dataset.r, 10);
+    const tc = parseInt(targetCell.dataset.c, 10);
+    if (isNaN(tr) || isNaN(tc)) return;
+    if (tr === st.r && tc === st.c) return;
+
+    const matching = view.moves.filter(move =>
+      move.from[0] === st.r && move.from[1] === st.c &&
+      move.to[0] === tr && move.to[1] === tc
+    );
+    if (!matching.length) return;
+    selected = [st.r, st.c];
+    if (matching[0].promotion) {
+      render();
+      openPromotion(matching);
+      return;
+    }
+    commit(matching[0]);
+  }
+
+  function onDragCancel(ev) {
+    if (!dragState || ev.pointerId !== dragState.pointerId) return;
+    endDragCleanup();
+  }
   function onSquareClick(r, c) {
     if (promoOptions) return;
     if (view.over) return;
