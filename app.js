@@ -58,8 +58,8 @@
     {
       id: 'tiltbot',
       name: 'Tiltbot',
-      rating: '3200',
-      elo: 3200,
+      rating: '3000',
+      elo: 3000,
       hasElo: false,
       glyph: '♞',
       icon: 'images/tiltbot.png',
@@ -67,7 +67,7 @@
       desc: 'every time you capture a piece or check the king tiltbot will lose 300 elo',
       tilt: true,
       move: function (state, ctx) {
-        return { move: chooseEngineMove(state, (ctx.bot && ctx.bot.elo) || 3200), cheat: false };
+        return { move: chooseEngineMove(state, (ctx.bot && ctx.bot.elo) || 3000), cheat: false };
       },
     },
     {
@@ -259,8 +259,8 @@
     selected = null;
     botMemory = {};
     if (isTiltbot()) {
-      currentBot.elo = ENGINE_MAX_ELO;
-      currentBot.rating = String(ENGINE_MAX_ELO);
+      currentBot.elo = 3000;
+      currentBot.rating = '3000';
       renderBots();
     }
     hidePromotion();
