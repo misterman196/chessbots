@@ -44,6 +44,7 @@
   const resultTime = document.getElementById('resultTime');
   const resultMoves = document.getElementById('resultMoves');
   const resultCaptures = document.getElementById('resultCaptures');
+  const resultImg = document.getElementById('resultImg');
   const resultClose = document.getElementById('resultClose');
   const resultRematch = document.getElementById('resultRematch');
   const resultHome = document.getElementById('resultHome');
@@ -581,6 +582,9 @@
     }
     const turns = Math.max(1, Math.floor(history.length / 2)) || 1;
     const plies = history.length;
+    const icon = mode === 'ai' && currentBot ? currentBot.icon : 'images/1v1.png';
+    resultImg.src = icon;
+    resultImg.className = 'result-img' + (icon === 'images/1v1.png' ? ' result-img-local' : '');
     resultTitle.textContent = title;
     resultLine.textContent = line;
     resultTurns.textContent = isMate ? ('in ' + turns + (turns === 1 ? ' turn!' : ' turns!')) : ('after ' + turns + (turns === 1 ? ' turn' : ' turns'));
