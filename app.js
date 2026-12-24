@@ -107,7 +107,7 @@
       glyph: '',
       icon: 'images/copybot.png',
       tileClass: 'tile-copybot',
-      desc: 'copies the piece you just moved; falls back to its best move if it cannot',
+      desc: 'copies the piece you just moved, or plays its best move if it cannot',
       move: function (state, ctx) {
         const legal = E.legalMoves(state);
         if (!legal.length) return { move: null, cheat: false };
