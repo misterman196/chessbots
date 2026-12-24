@@ -54,14 +54,14 @@
       },
     },
     {
-      id: 'tiltfish',
-      name: 'Tiltfish',
+      id: 'tiltbot',
+      name: 'Tiltbot',
       rating: '3200',
       elo: 3200,
       hasElo: false,
       glyph: '♞',
       icon: 'images/engine.png',
-      tileClass: 'tile-tiltfish',
+      tileClass: 'tile-tiltbot',
       tilt: true,
       move: function (state, ctx) {
         return { move: chooseEngineMove(state, (ctx.bot && ctx.bot.elo) || 3200), cheat: false };
@@ -146,8 +146,8 @@
     return m.from[0] + ',' + m.from[1] + '-' + m.to[0] + ',' + m.to[1] + (m.promotion || '');
   }
 
-  function isTiltfish() {
-    return !!(currentBot && currentBot.id === 'tiltfish');
+  function isTiltbot() {
+    return !!(currentBot && currentBot.id === 'tiltbot');
   }
 
   function setTiltElo(value) {
@@ -163,7 +163,7 @@
 
   function scheduleTiltBest() {
     tiltBest = null;
-    if (!isTiltfish() || mode !== 'ai' || view.over || state.turn !== playerColor) return;
+    if (!isTiltbot() || mode !== 'ai' || view.over || state.turn !== playerColor) return;
     if (!window.ChessStockfish) return;
     var snap = state;
     var legal = E.legalMoves(snap);
@@ -211,7 +211,7 @@
     }
 
     modalEl.classList.remove('hidden');
-    if ((bot.id === 'engine' || bot.id === 'tiltfish') && window.ChessStockfish) {
+    if ((bot.id === 'engine' || bot.id === 'tiltbot') && window.ChessStockfish) {
       window.ChessStockfish.preload();
     }
     modalPlayWhite.focus();
@@ -275,7 +275,7 @@
     selected = null;
     botMemory = {};
     tiltBest = null;
-    if (isTiltfish()) {
+    if (isTiltbot()) {
       currentBot.elo = ENGINE_MAX_ELO;
       currentBot.rating = String(ENGINE_MAX_ELO);
       renderBots();
@@ -287,7 +287,7 @@
 
   function commit(move) {
     var tiltDelta = 0;
-    var tiltPlayerMove = isTiltfish() && mode === 'ai' && state.turn === playerColor;
+    var tiltPlayerMove = isTiltbot() && mode === 'ai' && state.turn === playerColor;
     if (tiltPlayerMove) {
       var captured = state.board[move.to[0]][move.to[1]];
       if (!captured && move.ep) captured = state.board[move.from[0]][move.to[1]];
@@ -313,7 +313,7 @@
     thinking = true;
     renderStatus();
     const botAtMove = currentBot;
-    const delay = botAtMove && (botAtMove.id === 'engine' || botAtMove.id === 'tiltfish') ? 20 : AI_DELAY;
+    const delay = botAtMove && (botAtMove.id === 'engine' || botAtMove.id === 'tiltbot') ? 20 : AI_DELAY;
     window.setTimeout(function () {
       if (token !== epoch) return;
 
@@ -339,7 +339,7 @@
         return { move: chooseEngineMove(state, (botAtMove && botAtMove.elo) || 800), cheat: false };
       };
 
-      const isStockfishBot = botAtMove && (botAtMove.id === 'engine' || botAtMove.id === 'tiltfish');
+      const isStockfishBot = botAtMove && (botAtMove.id === 'engine' || botAtMove.id === 'tiltbot');
       if (isStockfishBot && window.ChessStockfish) {
         const legal = E.legalMoves(state);
         window.ChessStockfish.requestMove(state, botAtMove.elo || 800, legal)
@@ -379,7 +379,7 @@
     const botName = currentBot ? currentBot.name : 'The computer';
     hintEl.textContent = mode === 'ai'
       ? 'You play ' + (playerColor === 'w' ? 'White' : 'Black') + '. ' + botName + ' plays ' + (aiColor === 'w' ? 'White' : 'Black') + '.'
-        + (isTiltfish() ? ' Tiltfish Elo: ' + currentBot.elo : '')
+        + (isTiltbot() ? ' Tiltbot Elo: ' + currentBot.elo : '')
       : 'Two players share this board. White moves first.';
   }
 
