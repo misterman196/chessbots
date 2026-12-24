@@ -131,6 +131,34 @@
       },
     },
     {
+      id: 'pacifist',
+      name: 'Pacifist',
+      rating: '?',
+      hasElo: false,
+      glyph: '',
+      icon: 'images/pacifist.png',
+      tileClass: 'tile-pacifist',
+      desc: 'never captures a piece unless forced to escape check',
+      move: function (state, ctx) {
+        const legal = E.legalMoves(state);
+        if (!legal.length) return { move: null, cheat: false };
+        const inCheck = E.inCheck(state, ctx.color);
+        let options = inCheck
+          ? legal
+          : legal.filter(function (m) {
+              return !state.board[m.to[0]][m.to[1]] && !m.ep;
+            });
+        if (!options.length) options = legal;
+        const sign = ctx.color === 'w' ? 1 : -1;
+        let best = options[0], bestScore = -Infinity;
+        for (const m of options) {
+          const score = E.evaluate(E.makeMove(state, m)) * sign;
+          if (score > bestScore) { bestScore = score; best = m; }
+        }
+        return { move: best, cheat: false };
+      },
+    },
+    {
       id: 'timmy',      name: 'Little Timmy',
       rating: '300',
       glyph: '♟',
@@ -260,7 +288,7 @@
     modalBot = bot;
     modalReturnFocus = opener || null;
     modalArtEl.className = 'modal-art ' + bot.tileClass;
-    modalGlyphEl.innerHTML = '<img class="modal-img" src="' + bot.icon + '" alt="" draggable="false" />';
+    modalGlyphEl.innerHTML = '<img class="modal-img" src="' + bot.icon + '" alt="" draggable="false" onerror="this.onerror=null;this.src=\'images/engine.png\'" />';
     modalNameEl.textContent = bot.name + ' (' + bot.rating + ')';
     modalDescEl.textContent = bot.desc || '';
     modalDescEl.classList.toggle('hidden', !bot.desc);
