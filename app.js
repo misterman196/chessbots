@@ -62,7 +62,7 @@
       elo: 3200,
       hasElo: false,
       glyph: '♞',
-      icon: 'images/engine.png',
+      icon: 'images/tiltbot.png',
       tileClass: 'tile-tiltbot',
       desc: 'every time you make the best move, capture a piece or check the king tiltbot will lose 200 elo',
       tilt: true,
