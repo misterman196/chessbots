@@ -16,6 +16,7 @@
   const turnDot = document.getElementById('turnDot');
   const movesEl = document.getElementById('moves');
   const hintEl = document.getElementById('modeHint');
+  const eloBadge = document.getElementById('eloBadge');
   const promoEl = document.getElementById('promo');
   const promoChoices = document.getElementById('promoChoices');
   const cheatNoteEl = document.getElementById('cheatNote');
@@ -436,12 +437,16 @@
     const botName = currentBot ? currentBot.name : 'The computer';
     if (mode !== 'ai') {
       hintEl.textContent = 'Two players share this board. White moves first.';
-      hintEl.classList.remove('has-elo');
+      eloBadge.classList.add('hidden');
       return;
     }
-    hintEl.classList.add('has-elo');
-    hintEl.innerHTML = "<span>You're " + (playerColor === 'w' ? 'White' : 'Black') + '</span>' +
-      (currentBot && currentBot.elo ? '<span class="elo-chip">Elo ' + currentBot.elo + '</span>' : '');
+    hintEl.textContent = "You're " + (playerColor === 'w' ? 'White' : 'Black');
+    if (currentBot && currentBot.elo) {
+      eloBadge.textContent = 'Elo ' + currentBot.elo;
+      eloBadge.classList.remove('hidden');
+    } else {
+      eloBadge.classList.add('hidden');
+    }
   }
 
   /* ---------- rendering ---------- */

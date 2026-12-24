@@ -835,9 +835,17 @@ select {
 
 /* ---------- side panel ---------- */
 
-.panel {
+.side {
   flex: 0 0 auto;
   width: min(92vw, 320px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.panel {
+  flex: 0 0 auto;
+  width: 100%;
   display: flex;
   flex-direction: column;
   padding: 18px 18px 16px;
@@ -1082,6 +1090,21 @@ select {
   font-size: 12px;
   line-height: 1.5;
   color: #8d8880;
+}
+
+.elo-badge {
+  margin: 0;
+  text-align: right;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.elo-badge.hidden {
+  display: none;
 }
 
 .hint.has-elo {
