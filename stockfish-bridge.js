@@ -16,6 +16,14 @@
   var readyPromise = null;
   var lines = [];
   var waiters = [];
+  var chain = Promise.resolve();
+
+  function enqueue(task) {
+    var run = function () { return task(); };
+    var p = chain.then(run, run);
+    chain = p.then(function () {}, function () {});
+    return p;
+  }
 
   function emitLine(line) {
     lines.push(line);
@@ -146,25 +154,48 @@
     return { limit: false, skill: Math.max(0, Math.round(k * 6)), movetime: 120, blunder: 0.5 * (1 - k) };
   }
 
-  function requestMove(state, elo, legalMoves) {
-    if (!legalMoves || !legalMoves.length) return Promise.resolve(null);
+  function runSearch(state, legalMoves, configs, movetime) {
     return ensureWorker().then(function (w) {
-      var cfg = strengthFor(elo);
-      if (Math.random() < cfg.blunder) {
-        return legalMoves[Math.floor(Math.random() * legalMoves.length)];
-      }
-      w.postMessage('setoption name UCI_LimitStrength value ' + (cfg.limit ? 'true' : 'false'));
-      if (cfg.limit) w.postMessage('setoption name UCI_Elo value ' + cfg.elo);
-      w.postMessage('setoption name Skill Level value ' + cfg.skill);
+      configs.forEach(function (cmd) { w.postMessage(cmd); });
       lines.length = 0; // drop any previous bestmove so the waiter sees only this search
       w.postMessage('position fen ' + stateToFen(state));
-      w.postMessage('go movetime ' + cfg.movetime);
+      w.postMessage('go movetime ' + movetime);
       return waitFor(function (line) { return line.indexOf('bestmove ') === 0; }, MOVE_TIMEOUT_MS)
         .then(function (line) {
           var parts = line.split(/\s+/);
           if (parts.length < 2 || parts[1] === '(none)') return null;
-          return parseUciMove(parts[1], legalMoves) || legalMoves[Math.floor(Math.random() * legalMoves.length)];
+          return parseUciMove(parts[1], legalMoves);
         });
+    });
+  }
+
+  function requestMove(state, elo, legalMoves) {
+    if (!legalMoves || !legalMoves.length) return Promise.resolve(null);
+    return enqueue(function () {
+      var cfg = strengthFor(elo);
+      if (Math.random() < cfg.blunder) {
+        return legalMoves[Math.floor(Math.random() * legalMoves.length)];
+      }
+      var cmds = [
+        'setoption name UCI_LimitStrength value ' + (cfg.limit ? 'true' : 'false'),
+      ];
+      if (cfg.limit) cmds.push('setoption name UCI_Elo value ' + cfg.elo);
+      cmds.push('setoption name Skill Level value ' + cfg.skill);
+      return runSearch(state, legalMoves, cmds, cfg.movetime).then(function (mv) {
+        return mv || legalMoves[Math.floor(Math.random() * legalMoves.length)];
+      });
+    });
+  }
+
+  // Full-strength best move for the position, used by Tiltfish to judge the player's move.
+  function requestBest(state, legalMoves, movetime) {
+    if (!legalMoves || !legalMoves.length) return Promise.resolve(null);
+    return enqueue(function () {
+      var cmds = [
+        'setoption name UCI_LimitStrength value false',
+        'setoption name Skill Level value 20',
+      ];
+      return runSearch(state, legalMoves, cmds, movetime || 200);
     });
   }
 
@@ -174,6 +205,7 @@
 
   global.ChessStockfish = {
     requestMove: requestMove,
+    requestBest: requestBest,
     preload: preload,
     strengthFor: strengthFor,
     stateToFen: stateToFen,

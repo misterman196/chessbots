@@ -192,6 +192,10 @@ select {
   background: #a25f3c;
 }
 
+.tile-tiltfish {
+  background: #5a3d6b;
+}
+
 .tile-local {
   background: #4d6b45;
 }
