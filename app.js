@@ -84,8 +84,22 @@
       },
     },
     {
-      id: 'timmy',
-      name: 'Little Timmy',
+      id: 'studybot',
+      name: 'Studybot',
+      rating: '100',
+      elo: 100,
+      hasElo: false,
+      glyph: '',
+      icon: 'images/studybot.png',
+      tileClass: 'tile-studybot',
+      desc: 'starts at 100 elo and gains 100 elo every turn',
+      study: true,
+      move: function (state, ctx) {
+        return { move: chooseEngineMove(state, (ctx.bot && ctx.bot.elo) || 100), cheat: false };
+      },
+    },
+    {
+      id: 'timmy',      name: 'Little Timmy',
       rating: '300',
       glyph: '♟',
       icon: 'images/littletimmy.png',
@@ -165,6 +179,21 @@
     return !!(currentBot && currentBot.id === 'tiltbot');
   }
 
+  function isStudybot() {
+    return !!(currentBot && currentBot.id === 'studybot');
+  }
+
+  function setStudyElo(value) {
+    if (!currentBot) return;
+    currentBot.elo = Math.max(100, Math.min(ENGINE_MAX_ELO, value));
+    currentBot.rating = String(currentBot.elo);
+    updateHint();
+    renderBots();
+    if (modalBot === currentBot && !modalEl.classList.contains('hidden')) {
+      modalNameEl.textContent = currentBot.name + ' (' + currentBot.rating + ')';
+    }
+  }
+
   function setTiltElo(value) {
     if (!currentBot) return;
     currentBot.elo = Math.max(100, Math.min(ENGINE_MAX_ELO, value));
@@ -212,7 +241,7 @@
     }
 
     modalEl.classList.remove('hidden');
-    if ((bot.id === 'engine' || bot.id === 'tiltbot') && window.ChessStockfish) {
+    if ((bot.id === 'engine' || bot.id === 'tiltbot' || bot.id === 'studybot') && window.ChessStockfish) {
       window.ChessStockfish.preload();
     }
     modalPlayWhite.focus();
@@ -283,6 +312,11 @@
       currentBot.rating = '3000';
       renderBots();
     }
+    if (isStudybot()) {
+      currentBot.elo = 100;
+      currentBot.rating = '100';
+      renderBots();
+    }
     hidePromotion();
     render();
     queueAi();
@@ -350,13 +384,16 @@
         selected = null;
         resultEl.classList.add('hidden');
         render();
+        if (botAtMove && botAtMove.id === 'studybot' && !view.over) {
+          setStudyElo((botAtMove.elo || 100) + 100);
+        }
       };
 
       const localEnginePick = function () {
         return { move: chooseEngineMove(state, (botAtMove && botAtMove.elo) || 800), cheat: false };
       };
 
-      const isStockfishBot = botAtMove && (botAtMove.id === 'engine' || botAtMove.id === 'tiltbot');
+      const isStockfishBot = botAtMove && (botAtMove.id === 'engine' || botAtMove.id === 'tiltbot' || botAtMove.id === 'studybot');
       if (isStockfishBot && window.ChessStockfish) {
         const legal = E.legalMoves(state);
         window.ChessStockfish.requestMove(state, botAtMove.elo || 800, legal)
@@ -385,6 +422,7 @@
     if (mode === 'ai' && state.turn === aiColor && history.length) {
       entry = history.pop();
       state = entry.state;
+      if (isStudybot()) setStudyElo((currentBot.elo || 100) - 100);
     }
     selected = null;
     resultEl.classList.add('hidden');

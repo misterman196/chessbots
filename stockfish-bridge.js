@@ -8,7 +8,7 @@
   var INIT_TIMEOUT_MS = 12000;
   var MOVE_TIMEOUT_MS = 4000;
   var MAX_ELO = 3200;
-  var MIN_ELO = 300;
+  var MIN_ELO = 100;
 
   var worker = null;
   var readyResolve = null;
@@ -151,7 +151,7 @@
       return { limit: true, elo: Math.min(3190, Math.round(elo / 10) * 10), skill: 20, movetime: Math.round(450 + 350 * t), blunder: 0 };
     }
     var k = (elo - MIN_ELO) / (1320 - MIN_ELO); // 0..1
-    return { limit: false, skill: Math.max(0, Math.round(k * 6)), movetime: 120, blunder: 0.5 * (1 - k) };
+    return { limit: false, skill: Math.max(0, Math.round(k * 6)), movetime: 120, blunder: 0.7 * (1 - k) };
   }
 
   function runSearch(state, legalMoves, configs, movetime) {
