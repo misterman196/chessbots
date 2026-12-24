@@ -52,36 +52,23 @@
   const resultHome = document.getElementById('resultHome');
 
   const ENGINE_MAX_ELO = 3200;
-  const MATERIAL_VALUE = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+  const MATERIAL_VICTIM = { p: 100, n: 320, b: 330, r: 500, q: 900 };
 
-  // Pure material negamax. Terminal nodes still score by material only, so
-  // mate is worth no more than whatever was on the board when it landed.
-  function materialEval(state) {
-    let score = 0;
-    for (let r = 0; r < 8; r++) {
-      for (let c = 0; c < 8; c++) {
-        const p = state.board[r][c];
-        if (!p) continue;
-        score += (p.color === 'w' ? 1 : -1) * MATERIAL_VALUE[p.type];
+  // Material Bot always grabs: highest-value victim first, cheapest attacker
+  // on ties. It never checks whether the capture is safe.
+  function chooseMaterialCapture(state, legal) {
+    let best = null;
+    let bestScore = -Infinity;
+    for (const move of legal) {
+      const victim = move.ep ? 'p' : (state.board[move.to[0]][move.to[1]] || null);
+      if (!victim) continue;
+      const attacker = state.board[move.from[0]][move.from[1]];
+      const victimType = move.ep ? 'p' : victim.type;
+      const score = MATERIAL_VICTIM[victimType] * 100 - MATERIAL_VICTIM[attacker.type];
+      if (score > bestScore) {
+        bestScore = score;
+        best = move;
       }
-    }
-    return score;
-  }
-
-  function materialNegamax(state, depth, alpha, beta) {
-    const persp = (state.turn === 'w' ? 1 : -1) * materialEval(state);
-    const moves = depth === 0 ? null : E.legalMoves(state);
-    if (depth === 0 || !moves.length) return persp;
-    moves.sort(function (a, b) {
-      const ta = state.board[a.to[0]][a.to[1]], tb = state.board[b.to[0]][b.to[1]];
-      return (tb ? MATERIAL_VALUE[tb.type] : 0) - (ta ? MATERIAL_VALUE[ta.type] : 0);
-    });
-    let best = -Infinity;
-    for (const m of moves) {
-      const score = -materialNegamax(E.makeMove(state, m), depth - 1, -beta, -alpha);
-      if (score > best) best = score;
-      if (best > alpha) alpha = best;
-      if (alpha >= beta) break;
     }
     return best;
   }
@@ -199,20 +186,12 @@
       glyph: '',
       icon: 'images/materialbot.png',
       tileClass: 'tile-material',
-      desc: 'ignores checkmates, king safety and position play, only cares about grabbing material',
+      desc: 'plays at max Elo, but will always take a piece if it can',
       move: function (state, ctx) {
         const legal = E.legalMoves(state);
         if (!legal.length) return { move: null, cheat: false };
-        const sign = ctx.color === 'w' ? 1 : -1;
-        let best = legal[0], bestScore = -Infinity;
-        for (const m of legal) {
-          const score = -materialNegamax(E.makeMove(state, m), 2, -Infinity, Infinity);
-          if (score > bestScore + 1e-6) {
-            bestScore = score;
-            best = m;
-          }
-        }
-        return { move: best, cheat: false };
+        const capture = chooseMaterialCapture(state, legal);
+        return { move: capture || chooseEngineMove(state, ENGINE_MAX_ELO), cheat: false };
       },
     },
     {
@@ -513,6 +492,27 @@
       const localEnginePick = function () {
         return { move: chooseEngineMove(state, (botAtMove && botAtMove.elo) || 800), cheat: false };
       };
+
+      if (botAtMove && botAtMove.id === 'material') {
+        const legal = E.legalMoves(state);
+        const capture = chooseMaterialCapture(state, legal);
+        if (capture) {
+          applyPick({ move: capture, cheat: false });
+          return;
+        }
+        if (window.ChessStockfish) {
+          window.ChessStockfish.requestMove(state, ENGINE_MAX_ELO, legal)
+            .then(function (move) {
+              applyPick({ move: move || chooseEngineMove(state, ENGINE_MAX_ELO), cheat: false });
+            })
+            .catch(function () {
+              applyPick({ move: chooseEngineMove(state, ENGINE_MAX_ELO), cheat: false });
+            });
+          return;
+        }
+        applyPick({ move: chooseEngineMove(state, ENGINE_MAX_ELO), cheat: false });
+        return;
+      }
 
       const isStockfishBot = botAtMove && (botAtMove.id === 'engine' || botAtMove.id === 'tiltbot' || botAtMove.id === 'studybot');
       if (isStockfishBot && window.ChessStockfish) {
