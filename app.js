@@ -6,7 +6,9 @@
   const PIECE_NAMES = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' };
   const PROMO_NAMES = { q: 'queen', r: 'rook', b: 'bishop', n: 'knight' };
   const AI_DEPTH = 2;
-  const AI_DELAY = 260;
+  const AI_DELAY = 500;
+  const BOT_MIN_DELAY = 500;
+  const SLIDE_MS = 190;
 
   const boardEl = document.getElementById('board');
   const statusEl = document.getElementById('status');
@@ -35,6 +37,16 @@
   const flipBtn = document.getElementById('flip');
   const undoBtn = document.getElementById('undo');
   const newGameBtn = document.getElementById('newGame');
+  const resultEl = document.getElementById('result');
+  const resultTitle = document.getElementById('resultTitle');
+  const resultLine = document.getElementById('resultLine');
+  const resultTurns = document.getElementById('resultTurns');
+  const resultTime = document.getElementById('resultTime');
+  const resultMoves = document.getElementById('resultMoves');
+  const resultCaptures = document.getElementById('resultCaptures');
+  const resultClose = document.getElementById('resultClose');
+  const resultRematch = document.getElementById('resultRematch');
+  const resultHome = document.getElementById('resultHome');
 
   const ENGINE_MAX_ELO = 3200;
   const BOTS = [
@@ -106,6 +118,10 @@
   let botMemory = {};
   let playerColor = 'w';
   let aiColor = 'b';
+  let pendingSlide = null;
+  let gameStart = Date.now();
+  let playerCaptures = 0;
+  let resultShownFor = null;
 
   /* ---------- screens + bot picker ---------- */
 
@@ -251,6 +267,11 @@
   function newGame() {
     epoch++;
     thinking = false;
+    pendingSlide = null;
+    resultShownFor = null;
+    gameStart = Date.now();
+    playerCaptures = 0;
+    resultEl.classList.add('hidden');
     state = E.initialState();
     history = [];
     selected = null;
@@ -274,6 +295,10 @@
       if (captured) tiltDelta += 300;
     }
     const san = E.toSan(state, move, view.moves);
+    const moverColor = state.turn;
+    const taken = state.board[move.to[0]][move.to[1]] || (move.ep ? state.board[move.from[0]][move.to[1]] : null);
+    if (taken && (mode !== 'ai' || moverColor === playerColor)) playerCaptures++;
+    pendingSlide = { from: move.from, to: move.to, color: moverColor, type: state.board[move.from[0]][move.from[1]].type, castle: move.castle || null };
     history.push({ state, move, san });
     state = E.makeMove(state, move);
     if (tiltPlayerMove) {
@@ -282,6 +307,7 @@
     }
     selected = null;
     hidePromotion();
+    resultEl.classList.add('hidden');
     render();
     queueAi();
   }
@@ -292,12 +318,18 @@
     thinking = true;
     renderStatus();
     const botAtMove = currentBot;
-    const delay = botAtMove && (botAtMove.id === 'engine' || botAtMove.id === 'tiltbot') ? 20 : AI_DELAY;
+    const delay = botAtMove && (botAtMove.id === 'engine' || botAtMove.id === 'tiltbot') ? 0 : AI_DELAY;
+    const startedAt = Date.now();
     window.setTimeout(function () {
       if (token !== epoch) return;
 
       const applyPick = function (pick) {
         if (token !== epoch) return;
+        const wait = BOT_MIN_DELAY - (Date.now() - startedAt);
+        if (wait > 0) {
+          window.setTimeout(function () { applyPick(pick); }, wait);
+          return;
+        }
         const move = pick && pick.move;
         const cheat = !!(pick && pick.cheat);
         thinking = false;
@@ -307,9 +339,14 @@
         }
         const legal = E.legalMoves(state);
         const san = E.toSan(state, move, legal);
+        const moverColor = state.turn;
+        const taken = state.board[move.to[0]][move.to[1]] || (move.ep ? state.board[move.from[0]][move.from[1]] : null);
+        if (taken && (mode !== 'ai' || moverColor === playerColor)) playerCaptures++;
+        pendingSlide = { from: move.from, to: move.to, color: moverColor, type: state.board[move.from[0]][move.from[1]].type, castle: move.castle || null };
         history.push({ state, move, san, cheat });
         state = E.makeMove(state, move);
         selected = null;
+        resultEl.classList.add('hidden');
         render();
       };
 
@@ -348,6 +385,8 @@
       state = entry.state;
     }
     selected = null;
+    resultEl.classList.add('hidden');
+    resultShownFor = null;
     hidePromotion();
     render();
     queueAi();
@@ -371,6 +410,7 @@
     renderBoard();
     renderStatus();
     renderMoves();
+    renderResult();
   }
 
   function describeSquare(r, c, piece, target) {
@@ -446,8 +486,111 @@
         boardEl.appendChild(cell);
       }
     }
+    animateSlide();
   }
 
+  function boardCell(r, c) {
+    return boardEl.querySelector('.cell[data-r="' + r + '"][data-c="' + c + '"]');
+  }
+
+  function animateSlide() {
+    if (!pendingSlide) return;
+    const slide = pendingSlide;
+    pendingSlide = null;
+    const fromCell = boardCell(slide.from[0], slide.from[1]);
+    const toCell = boardCell(slide.to[0], slide.to[1]);
+    if (!fromCell || !toCell) return;
+    const a = fromCell.getBoundingClientRect();
+    const b = toCell.getBoundingClientRect();
+    const destImg = toCell.querySelector('.piece');
+    if (destImg) destImg.style.opacity = '0';
+    const ghost = document.createElement('img');
+    ghost.className = 'piece slide-ghost';
+    ghost.src = 'pieces/' + (slide.color === 'w' ? 'w' : 'b') + PIECE_NAMES[slide.type] + '.png';
+    ghost.alt = '';
+    ghost.draggable = false;
+    ghost.style.left = a.left + 'px';
+    ghost.style.top = a.top + 'px';
+    ghost.style.width = a.width + 'px';
+    ghost.style.height = a.height + 'px';
+    document.body.appendChild(ghost);
+    void ghost.offsetWidth;
+    ghost.style.left = b.left + 'px';
+    ghost.style.top = b.top + 'px';
+    if (slide.castle) {
+      const rookFromC = slide.castle === 'K' ? 7 : 0;
+      const rookToC = slide.castle === 'K' ? 5 : 3;
+      const rf = boardCell(slide.from[0], rookFromC);
+      const rt = boardCell(slide.from[0], rookToC);
+      if (rf && rt) {
+        const ra = rf.getBoundingClientRect();
+        const rb = rt.getBoundingClientRect();
+        const destRook = rt.querySelector('.piece');
+        if (destRook) destRook.style.opacity = '0';
+        const rg = document.createElement('img');
+        rg.className = 'piece slide-ghost';
+        rg.src = 'pieces/' + (slide.color === 'w' ? 'w' : 'b') + 'rook.png';
+        rg.alt = '';
+        rg.draggable = false;
+        rg.style.left = ra.left + 'px';
+        rg.style.top = ra.top + 'px';
+        rg.style.width = ra.width + 'px';
+        rg.style.height = ra.height + 'px';
+        document.body.appendChild(rg);
+        void rg.offsetWidth;
+        rg.style.left = rb.left + 'px';
+        rg.style.top = rb.top + 'px';
+        window.setTimeout(function () {
+          rg.remove();
+          if (destRook) destRook.style.opacity = '';
+        }, SLIDE_MS + 20);
+      }
+    }
+    window.setTimeout(function () {
+      ghost.remove();
+      if (destImg) destImg.style.opacity = '';
+    }, SLIDE_MS + 20);
+  }
+
+  function renderResult() {
+    if (!view.over) {
+      resultEl.classList.add('hidden');
+      resultShownFor = null;
+      return;
+    }
+    const key = history.length + ':' + (view.reason || view.result || 'over');
+    if (resultShownFor === key) return;
+    resultShownFor = key;
+    const reason = view.reason || (view.check ? 'checkmate' : 'draw');
+    const isMate = reason === 'checkmate';
+    let title = isMate ? 'CHECKMATE' : (reason === 'stalemate' ? 'STALEMATE' : 'DRAW');
+    let line = '';
+    const botName = mode === 'ai' && currentBot ? currentBot.name : 'your opponent';
+    if (isMate) {
+      const winnerWhite = view.result === '1-0';
+      if (mode === 'ai') {
+        const playerWon = (winnerWhite && playerColor === 'w') || (!winnerWhite && playerColor === 'b');
+        line = playerWon ? ('you checkmated ' + botName) : (botName + ' checkmated you');
+      } else {
+        line = (winnerWhite ? 'White' : 'Black') + ' checkmated ' + (winnerWhite ? 'Black' : 'White');
+      }
+    } else if (reason === 'stalemate') {
+      line = 'stalemate — nobody can move';
+    } else {
+      line = String(reason).replace(/-/g, ' ');
+    }
+    const turns = Math.max(1, Math.floor(history.length / 2)) || 1;
+    const plies = history.length;
+    resultTitle.textContent = title;
+    resultLine.textContent = line;
+    resultTurns.textContent = isMate ? ('in ' + turns + (turns === 1 ? ' turn!' : ' turns!')) : ('after ' + turns + (turns === 1 ? ' turn' : ' turns'));
+    const secs = Math.max(0, Math.round((Date.now() - gameStart) / 1000));
+    const mm = Math.floor(secs / 60), ss = secs % 60;
+    resultTime.textContent = mm + ':' + (ss < 10 ? '0' : '') + ss;
+    resultMoves.textContent = String(plies);
+    resultCaptures.textContent = String(playerCaptures);
+    resultEl.classList.remove('hidden');
+  }
   function renderStatus() {
     let text;
     let dot;
@@ -714,6 +857,9 @@
   });
   undoBtn.addEventListener('click', undo);
   newGameBtn.addEventListener('click', newGame);
+  resultClose.addEventListener('click', function () { resultEl.classList.add('hidden'); });
+  resultRematch.addEventListener('click', newGame);
+  resultHome.addEventListener('click', function () { resultEl.classList.add('hidden'); goHome(); });
 
   renderBots();
   state = E.initialState();

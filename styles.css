@@ -1131,3 +1131,143 @@ select {
     transition: none !important;
   }
 }
+
+/* ---------- move slide + result menu ---------- */
+
+.piece.slide-ghost {
+  position: fixed;
+  z-index: 40;
+  margin: 0;
+  object-fit: contain;
+  pointer-events: none;
+  transition: left 190ms cubic-bezier(0.22, 0.8, 0.3, 1), top 190ms cubic-bezier(0.22, 0.8, 0.3, 1);
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.35));
+}
+
+.result {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  border-radius: 10px;
+  background: rgba(12, 11, 10, 0.45);
+  backdrop-filter: blur(2px);
+}
+
+.result-card {
+  position: relative;
+  width: min(330px, 100%);
+  padding: 26px 24px 22px;
+  text-align: center;
+  background: #1e1c19;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+
+.result-close {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #8d8880;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.result-close:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+}
+
+.result-title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  color: var(--green);
+  font-family: "Arial Black", Impact, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.result-rule {
+  height: 2px;
+  margin: 14px auto;
+  width: 82%;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.result-line {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #f2f0ea;
+}
+
+.result-turns {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 500;
+  color: #e6e3dc;
+}
+
+.result-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.result-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.result-stat span {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #8d8880;
+}
+
+.result-stat b {
+  font-size: 15px;
+  font-weight: 700;
+  color: #f2f0ea;
+  font-variant-numeric: tabular-nums;
+}
+
+.result-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.result-actions .btn.primary {
+  margin-left: 0;
+}
+
+.result-actions .btn {
+  flex: 1 1 0;
+}
+
+.result-actions .btn.text {
+  flex: 0 0 auto;
+  padding-inline: 16px;
+}
