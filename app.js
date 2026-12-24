@@ -102,7 +102,7 @@
     {
       id: 'copybot',
       name: 'Copybot',
-      rating: 'Copycat',
+      rating: '?',
       hasElo: false,
       glyph: '',
       icon: 'images/copybot.png',
