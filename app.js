@@ -12,7 +12,6 @@
   const statusEl = document.getElementById('status');
   const turnDot = document.getElementById('turnDot');
   const movesEl = document.getElementById('moves');
-  const modeEl = document.getElementById('mode');
   const hintEl = document.getElementById('modeHint');
   const promoEl = document.getElementById('promo');
   const promoChoices = document.getElementById('promoChoices');
@@ -99,7 +98,7 @@
   let view;
   let selected = null;
   let flipped = false;
-  let mode = modeEl.value;
+  let mode = 'two';
   let epoch = 0;
   let thinking = false;
   let promoOptions = null;
@@ -215,7 +214,6 @@
     closeBotModal(false);
     currentBot = bot;
     mode = 'ai';
-    modeEl.value = 'ai';
     playerColor = colorChoice === 'b' ? 'b' : colorChoice === 'w' ? 'w' : (Math.random() < 0.5 ? 'w' : 'b');
     aiColor = playerColor === 'w' ? 'b' : 'w';
     flipped = playerColor === 'b';
@@ -228,7 +226,6 @@
     closeBotModal(false);
     currentBot = null;
     mode = 'two';
-    modeEl.value = 'two';
     flipped = false;
     showScreen('game');
     updateHint();
@@ -620,11 +617,6 @@
   });
   undoBtn.addEventListener('click', undo);
   newGameBtn.addEventListener('click', newGame);
-  modeEl.addEventListener('change', function () {
-    mode = modeEl.value;
-    updateHint();
-    newGame();
-  });
 
   renderBots();
   state = E.initialState();
