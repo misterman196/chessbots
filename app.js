@@ -52,6 +52,38 @@
   const resultHome = document.getElementById('resultHome');
 
   const ENGINE_MAX_ELO = 3200;
+  const MATERIAL_VALUE = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
+
+  // Pure material negamax: terminal positions score 0 (checkmate/stalemate ignored).
+  function materialEval(state) {
+    let score = 0;
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const p = state.board[r][c];
+        if (!p) continue;
+        score += (p.color === 'w' ? 1 : -1) * MATERIAL_VALUE[p.type];
+      }
+    }
+    return score;
+  }
+
+  function materialNegamax(state, depth, alpha, beta) {
+    if (depth === 0) return materialEval(state) * (state.turn === 'w' ? 1 : -1);
+    const moves = E.legalMoves(state);
+    if (!moves.length) return 0;
+    moves.sort(function (a, b) {
+      const ta = state.board[a.to[0]][a.to[1]], tb = state.board[b.to[0]][b.to[1]];
+      return (tb ? MATERIAL_VALUE[tb.type] : 0) - (ta ? MATERIAL_VALUE[ta.type] : 0);
+    });
+    let best = -Infinity;
+    for (const m of moves) {
+      const score = -materialNegamax(E.makeMove(state, m), depth - 1, -beta, -alpha);
+      if (score > best) best = score;
+      if (best > alpha) alpha = best;
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
   const BOTS = [
     {
       id: 'engine',
@@ -154,6 +186,30 @@
         for (const m of options) {
           const score = E.evaluate(E.makeMove(state, m)) * sign;
           if (score > bestScore) { bestScore = score; best = m; }
+        }
+        return { move: best, cheat: false };
+      },
+    },
+    {
+      id: 'material',
+      name: 'Material Bot',
+      rating: '?',
+      hasElo: false,
+      glyph: '',
+      icon: 'images/materialbot.png',
+      tileClass: 'tile-material',
+      desc: 'ignores checkmates, king safety and position play, only cares about grabbing material',
+      move: function (state, ctx) {
+        const legal = E.legalMoves(state);
+        if (!legal.length) return { move: null, cheat: false };
+        const sign = ctx.color === 'w' ? 1 : -1;
+        let best = legal[0], bestScore = -Infinity;
+        for (const m of legal) {
+          const score = -materialNegamax(E.makeMove(state, m), 1, -Infinity, Infinity);
+          if (score > bestScore + 1e-6) {
+            bestScore = score;
+            best = m;
+          }
         }
         return { move: best, cheat: false };
       },
