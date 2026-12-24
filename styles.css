@@ -151,7 +151,7 @@ select {
   border: 0;
   border-radius: var(--radius);
   overflow: hidden;
-  background: var(--surface-2);
+  background: transparent;
   color: #fff;
   font: inherit;
   text-align: left;
@@ -203,24 +203,37 @@ select {
   pointer-events: none;
 }
 
+.tile-local .bot-tile-img,
+.modal-art.tile-local .modal-img {
+  filter: invert(1) brightness(1.8);
+}
+
+.bot-tile-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 42%, rgba(0, 0, 0, 0.5) 100%);
+}
+
 .bot-tile:hover .bot-tile-art:not(.tile-soon) {
   filter: brightness(1.07);
 }
 
 .tile-engine {
-  background: #3d5a6b;
+  background: transparent;
 }
 
 .tile-timmy {
-  background: #a25f3c;
+  background: transparent;
 }
 
 .tile-tiltbot {
-  background: #5a3d6b;
+  background: transparent;
 }
 
 .tile-local {
-  background: #4d6b45;
+  background: transparent;
 }
 
 .tile-soon {
