@@ -60,16 +60,15 @@
     </section>
 
     <aside class="panel">
-      <header class="brand">
-        <button id="homeBtn" class="btn ghost home-btn" type="button">Home</button>
-      </header>
-
-      <div class="status-row" aria-live="polite">
-        <span id="turnDot" class="turn-dot white" aria-hidden="true"></span>
-        <p id="status" class="status">White to move</p>
+      <div class="panel-top">
+        <div class="status-row" aria-live="polite">
+          <span id="turnDot" class="turn-dot white" aria-hidden="true"></span>
+          <p id="status" class="status">White to move</p>
+        </div>
+        <button id="homeBtn" class="home-btn" type="button">Home</button>
       </div>
 
-      <div class="controls">
+      <div class="opponent-row">
         <label class="field">
           <span>Opponent</span>
           <select id="mode">
@@ -77,11 +76,12 @@
             <option value="two">Two players</option>
           </select>
         </label>
-        <div class="btn-row">
-          <button id="flip" class="btn ghost" type="button">Flip</button>
-          <button id="undo" class="btn ghost" type="button">Undo</button>
-          <button id="newGame" class="btn primary" type="button">New Game</button>
-        </div>
+      </div>
+
+      <div class="btn-row">
+        <button id="flip" class="btn text" type="button">Flip</button>
+        <button id="undo" class="btn text" type="button">Undo</button>
+        <button id="newGame" class="btn primary" type="button">New Game</button>
       </div>
 
       <div class="moves-wrap">
