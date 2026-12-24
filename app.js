@@ -396,9 +396,14 @@
 
   function updateHint() {
     const botName = currentBot ? currentBot.name : 'The computer';
-    hintEl.textContent = mode === 'ai'
-      ? "You're " + (playerColor === 'w' ? 'White' : 'Black') + (isTiltbot() ? ' - Tiltbot Elo: ' + currentBot.elo : '')
-      : 'Two players share this board. White moves first.';
+    if (mode !== 'ai') {
+      hintEl.textContent = 'Two players share this board. White moves first.';
+      hintEl.classList.remove('has-elo');
+      return;
+    }
+    hintEl.classList.add('has-elo');
+    hintEl.innerHTML = "<span>You're " + (playerColor === 'w' ? 'White' : 'Black') + '</span>' +
+      (currentBot && currentBot.elo ? '<span class="elo-chip">Elo ' + currentBot.elo + '</span>' : '');
   }
 
   /* ---------- rendering ---------- */
