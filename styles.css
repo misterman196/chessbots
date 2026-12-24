@@ -46,8 +46,10 @@ body::before {
   background-image: url("images/bg.png");
   background-repeat: repeat;
   background-size: 180px 180px;
-  transform: rotate(45deg);
+  transform: translate3d(var(--bg-x, 0px), var(--bg-y, 0px), 0) rotate(45deg);
+  transition: transform 0.9s cubic-bezier(0.22, 0.61, 0.36, 1);
   animation: bg-diagonal 40s linear infinite;
+  will-change: transform, background-position;
 }
 
 @keyframes bg-diagonal {

@@ -963,6 +963,28 @@
   resultRematch.addEventListener('click', newGame);
   resultHome.addEventListener('click', function () { resultEl.classList.add('hidden'); goHome(); });
 
+
+  /* ---------- background mouse parallax ---------- */
+
+  (function () {
+    const root = document.documentElement;
+    let raf = 0;
+    let targetX = 0, targetY = 0;
+    function apply() {
+      raf = 0;
+      root.style.setProperty('--bg-x', (targetX / 10).toFixed(2) + 'px');
+      root.style.setProperty('--bg-y', (targetY / 10).toFixed(2) + 'px');
+    }
+    window.addEventListener('pointermove', function (ev) {
+      targetX = ev.clientX - window.innerWidth / 2;
+      targetY = ev.clientY - window.innerHeight / 2;
+      if (!raf) raf = window.requestAnimationFrame(apply);
+    }, { passive: true });
+    window.addEventListener('pointerleave', function () {
+      targetX = 0; targetY = 0;
+      if (!raf) raf = window.requestAnimationFrame(apply);
+    });
+  })();
   renderBots();
   state = E.initialState();
   updateHint();
