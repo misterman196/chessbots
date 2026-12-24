@@ -443,7 +443,7 @@
         if (piece) {
           const img = document.createElement('img');
           img.className = 'piece ' + (piece.color === 'w' ? 'white' : 'black');
-          img.src = 'pieces/' + (piece.color === 'w' ? 'white' : 'black') + '-' + PIECE_NAMES[piece.type] + '.png';
+          img.src = 'pieces/' + (piece.color === 'w' ? 'w' : 'b') + piece.type + '.png';
           img.alt = '';
           img.draggable = false;
           img.setAttribute('aria-hidden', 'true');
@@ -573,7 +573,7 @@
 
       const img = document.createElement('img');
       img.className = 'piece ' + (color === 'w' ? 'white' : 'black');
-      img.src = 'pieces/' + (color === 'w' ? 'white' : 'black') + '-' + PROMO_NAMES[move.promotion] + '.png';
+      img.src = 'pieces/' + (color === 'w' ? 'w' : 'b') + move.promotion + '.png';
       img.alt = '';
       img.draggable = false;
       img.setAttribute('aria-hidden', 'true');
