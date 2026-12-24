@@ -1194,7 +1194,6 @@ select {
   font-weight: 900;
   letter-spacing: 0.02em;
   color: var(--green);
-  font-family: "Arial Black", Impact, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
 .result-rule {
