@@ -363,6 +363,18 @@ select {
   font-variant-numeric: tabular-nums;
 }
 
+.modal-desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #d6d2cc;
+  text-transform: none;
+}
+
+.modal-desc.hidden {
+  display: none;
+}
+
 .modal-colors {
   flex-wrap: wrap;
   gap: 10px;

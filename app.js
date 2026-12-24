@@ -21,6 +21,7 @@
   const modalArtEl = document.getElementById('modalArt');
   const modalGlyphEl = document.getElementById('modalGlyph');
   const modalNameEl = document.getElementById('modalName');
+  const modalDescEl = document.getElementById('modalDesc');
   const modalPlayWhite = document.getElementById('modalPlayWhite');
   const modalPlayBlack = document.getElementById('modalPlayBlack');
   const modalPlayRandom = document.getElementById('modalPlayRandom');
@@ -49,6 +50,7 @@
       glyph: '♞',
       icon: 'images/engine.png',
       tileClass: 'tile-engine',
+      desc: 'engine',
       move: function (state, ctx) {
         return { move: chooseEngineMove(state, (ctx.bot && ctx.bot.elo) || 800), cheat: false };
       },
@@ -62,6 +64,7 @@
       glyph: '♞',
       icon: 'images/engine.png',
       tileClass: 'tile-tiltbot',
+      desc: 'every time you make the best move, capture a piece or check the king tiltbot will lose 200 elo',
       tilt: true,
       move: function (state, ctx) {
         return { move: chooseEngineMove(state, (ctx.bot && ctx.bot.elo) || 3200), cheat: false };
@@ -74,6 +77,7 @@
       glyph: '♟',
       icon: 'images/littletimmy.png',
       tileClass: 'tile-timmy',
+      desc: 'hell try to cheat to win',
       move: function (state, ctx) {
         return window.TimmyBot.chooseMove(state, ctx);
       },
@@ -85,6 +89,7 @@
       glyph: '⚔',
       icon: 'images/1v1.png',
       tileClass: 'tile-local',
+      desc: 'play a friend on this device',
       local: true,
     },
   ];
@@ -201,6 +206,8 @@
     modalArtEl.className = 'modal-art ' + bot.tileClass;
     modalGlyphEl.innerHTML = '<img class="modal-img" src="' + bot.icon + '" alt="" draggable="false" />';
     modalNameEl.textContent = bot.name + ' (' + bot.rating + ')';
+    modalDescEl.textContent = bot.desc || '';
+    modalDescEl.classList.toggle('hidden', !bot.desc);
 
     if (bot.hasElo) {
       eloRow.classList.remove('hidden');
