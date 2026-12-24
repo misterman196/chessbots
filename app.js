@@ -3,7 +3,6 @@
   'use strict';
 
   const E = window.ChessEngine;
-  const GLYPH = { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' };
   const PIECE_NAMES = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' };
   const PROMO_NAMES = { q: 'queen', r: 'rook', b: 'bishop', n: 'knight' };
   const AI_DEPTH = 2;
@@ -435,11 +434,13 @@
         if (target) cell.classList.add(piece || target.ep ? 'capture' : 'target');
 
         if (piece) {
-          const glyph = document.createElement('span');
-          glyph.className = 'piece ' + (piece.color === 'w' ? 'white' : 'black');
-          glyph.textContent = GLYPH[piece.type];
-          glyph.setAttribute('aria-hidden', 'true');
-          cell.appendChild(glyph);
+          const img = document.createElement('img');
+          img.className = 'piece ' + (piece.color === 'w' ? 'white' : 'black');
+          img.src = 'pieces/' + (piece.color === 'w' ? 'white' : 'black') + '-' + PIECE_NAMES[piece.type] + '.png';
+          img.alt = '';
+          img.draggable = false;
+          img.setAttribute('aria-hidden', 'true');
+          cell.appendChild(img);
         }
 
         if (vc === 0) {
@@ -563,11 +564,13 @@
       btn.className = 'promo-choice';
       btn.setAttribute('aria-label', 'Promote to ' + PROMO_NAMES[move.promotion]);
 
-      const glyph = document.createElement('span');
-      glyph.className = 'piece ' + (color === 'w' ? 'white' : 'black');
-      glyph.textContent = GLYPH[move.promotion];
-      glyph.setAttribute('aria-hidden', 'true');
-      btn.appendChild(glyph);
+      const img = document.createElement('img');
+      img.className = 'piece ' + (color === 'w' ? 'white' : 'black');
+      img.src = 'pieces/' + (color === 'w' ? 'white' : 'black') + '-' + PROMO_NAMES[move.promotion] + '.png';
+      img.alt = '';
+      img.draggable = false;
+      img.setAttribute('aria-hidden', 'true');
+      btn.appendChild(img);
 
       btn.addEventListener('click', function () {
         if (!promoOptions) return;
