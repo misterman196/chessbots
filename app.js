@@ -359,8 +359,7 @@
   function updateHint() {
     const botName = currentBot ? currentBot.name : 'The computer';
     hintEl.textContent = mode === 'ai'
-      ? 'You play ' + (playerColor === 'w' ? 'White' : 'Black') + '. ' + botName + ' plays ' + (aiColor === 'w' ? 'White' : 'Black') + '.'
-        + (isTiltbot() ? ' Tiltbot Elo: ' + currentBot.elo : '')
+      ? "You're " + (playerColor === 'w' ? 'White' : 'Black') + (isTiltbot() ? ' - Tiltbot Elo: ' + currentBot.elo : '')
       : 'Two players share this board. White moves first.';
   }
 
