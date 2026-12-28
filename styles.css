@@ -1136,17 +1136,28 @@ select {
   }
 
   .app {
-    padding: 18px 12px 36px;
-    gap: 18px;
+    padding: 12px 12px 28px;
+    gap: 14px;
   }
 
-  .board-wrap,
+  .board-wrap {
+    width: min(100%, 560px, 80vh);
+    max-width: 560px;
+    min-width: 0;
+  }
+
+  .side {
+    width: 100%;
+    max-width: 560px;
+  }
+
   .panel {
-    width: min(94vw, 560px);
+    width: 100%;
   }
 
   .moves {
-    max-height: 160px;
+    min-height: 96px;
+    max-height: 180px;
   }
 }
 
