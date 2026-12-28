@@ -169,6 +169,53 @@
     });
   }
 
+  function parseInfoScore(line, legalMoves) {
+    if (line.indexOf('info ') !== 0) return null;
+    var tokens = line.split(/\s+/);
+    var multipv = 1;
+    var score = null;
+    var uci = null;
+    for (var i = 1; i < tokens.length; i++) {
+      if (tokens[i] === 'multipv') {
+        multipv = parseInt(tokens[i + 1], 10) || 1;
+      } else if (tokens[i] === 'score') {
+        var kind = tokens[i + 1];
+        var value = parseInt(tokens[i + 2], 10);
+        if (isNaN(value)) continue;
+        if (kind === 'cp') {
+          score = value;
+        } else if (kind === 'mate') {
+          score = value > 0 ? 100000 - value * 100 : -(100000 - (-value) * 100);
+        }
+      } else if (tokens[i] === 'pv') {
+        if (i + 1 < tokens.length) uci = tokens[i + 1];
+        break;
+      }
+    }
+    if (score === null || !uci) return null;
+    var move = parseUciMove(uci, legalMoves);
+    if (!move) return null;
+    return { multipv: multipv, score: score, move: move };
+  }
+
+  function runMultiSearch(state, legalMoves, configs, movetime) {
+    return ensureWorker().then(function (w) {
+      configs.forEach(function (cmd) { w.postMessage(cmd); });
+      lines.length = 0;
+      w.postMessage('position fen ' + stateToFen(state));
+      w.postMessage('go movetime ' + movetime);
+      return waitFor(function (line) { return line.indexOf('bestmove ') === 0; }, MOVE_TIMEOUT_MS)
+        .then(function () {
+          var byRank = {};
+          for (var i = 0; i < lines.length; i++) {
+            var info = parseInfoScore(lines[i], legalMoves);
+            if (info) byRank[info.multipv] = info;
+          }
+          return byRank;
+        });
+    });
+  }
+
   function requestMove(state, elo, legalMoves) {
     if (!legalMoves || !legalMoves.length) return Promise.resolve(null);
     return enqueue(function () {
@@ -178,6 +225,7 @@
       }
       var cmds = [
         'setoption name UCI_LimitStrength value ' + (cfg.limit ? 'true' : 'false'),
+        'setoption name MultiPV value 1',
       ];
       if (cfg.limit) cmds.push('setoption name UCI_Elo value ' + cfg.elo);
       cmds.push('setoption name Skill Level value ' + cfg.skill);
@@ -193,9 +241,33 @@
     return enqueue(function () {
       var cmds = [
         'setoption name UCI_LimitStrength value false',
+        'setoption name MultiPV value 1',
         'setoption name Skill Level value 20',
       ];
       return runSearch(state, legalMoves, cmds, movetime || 200);
+    });
+  }
+
+  // Scores every legal root move with MultiPV and returns the lowest-scoring one.
+  function requestWorst(state, legalMoves, movetime) {
+    if (!legalMoves || !legalMoves.length) return Promise.resolve(null);
+    if (legalMoves.length === 1) return Promise.resolve(legalMoves[0]);
+    return enqueue(function () {
+      var cmds = [
+        'setoption name UCI_LimitStrength value false',
+        'setoption name Skill Level value 20',
+        'setoption name MultiPV value ' + legalMoves.length,
+      ];
+      return runMultiSearch(state, legalMoves, cmds, movetime || 450).then(function (byRank) {
+        var worst = null;
+        for (var key in byRank) {
+          if (!Object.prototype.hasOwnProperty.call(byRank, key)) continue;
+          var info = byRank[key];
+          if (!worst || info.score < worst.score) worst = info;
+        }
+        if (worker) worker.postMessage('setoption name MultiPV value 1');
+        return worst ? worst.move : null;
+      });
     });
   }
 
@@ -206,6 +278,7 @@
   global.ChessStockfish = {
     requestMove: requestMove,
     requestBest: requestBest,
+    requestWorst: requestWorst,
     preload: preload,
     strengthFor: strengthFor,
     stateToFen: stateToFen,

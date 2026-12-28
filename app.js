@@ -72,6 +72,22 @@
     }
     return best;
   }
+
+  function chooseWorstByEval(state, legal) {
+    if (!legal.length) return null;
+    const sign = state.turn === 'w' ? 1 : -1;
+    let worst = legal[0];
+    let worstScore = Infinity;
+    for (const move of legal) {
+      const score = E.evaluate(E.makeMove(state, move)) * sign;
+      if (score < worstScore) {
+        worstScore = score;
+        worst = move;
+      }
+    }
+    return worst;
+  }
+
   const BOTS = [
     {
       id: 'engine',
@@ -192,6 +208,25 @@
         if (!legal.length) return { move: null, cheat: false };
         const capture = chooseMaterialCapture(state, legal);
         return { move: capture || chooseEngineMove(state, ENGINE_MAX_ELO), cheat: false };
+      },
+    },
+    {
+      id: 'roulette',
+      name: 'Roulette Bot',
+      rating: '?',
+      hasElo: false,
+      glyph: '',
+      icon: 'images/roulettebot.png',
+      tileClass: 'tile-roulette',
+      desc: 'plays the best move 90% of the time and the worst move 10% of the time',
+      move: function (state, ctx) {
+        const legal = E.legalMoves(state);
+        if (!legal.length) return { move: null, cheat: false };
+        const worst = Math.random() < 0.1;
+        return {
+          move: worst ? chooseWorstByEval(state, legal) : chooseEngineMove(state, ENGINE_MAX_ELO),
+          cheat: false,
+        };
       },
     },
     {
@@ -511,6 +546,29 @@
           return;
         }
         applyPick({ move: chooseEngineMove(state, ENGINE_MAX_ELO), cheat: false });
+        return;
+      }
+
+      if (botAtMove && botAtMove.id === 'roulette') {
+        const legal = E.legalMoves(state);
+        const wantWorst = Math.random() < 0.1;
+        const fallback = function () {
+          return wantWorst ? chooseWorstByEval(state, legal) : chooseEngineMove(state, ENGINE_MAX_ELO);
+        };
+        if (!window.ChessStockfish) {
+          applyPick({ move: fallback(), cheat: false });
+          return;
+        }
+        const request = wantWorst
+          ? window.ChessStockfish.requestWorst(state, legal)
+          : window.ChessStockfish.requestMove(state, ENGINE_MAX_ELO, legal);
+        request
+          .then(function (move) {
+            applyPick({ move: move || fallback(), cheat: false });
+          })
+          .catch(function () {
+            applyPick({ move: fallback(), cheat: false });
+          });
         return;
       }
 
